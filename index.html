@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="ris-receiver-page" content="bes-3">
+<meta name="ris-receiver-page" content="bes-4">
 <!-- Scripts only from this site; data goes only to the Google web app. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; worker-src 'self' blob:; connect-src https://script.google.com https://script.googleusercontent.com data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Requisition and Issue Slip | PCC</title>
@@ -26,6 +26,19 @@
   @media (min-width:700px) { body { padding:24px 0; } .page { padding:36px 48px 36px; min-height:0; border:1px solid #d6d6d2; } }
   .intro { margin:0 0 14px; padding:10px 12px; border-radius:8px; background:var(--accent-soft); color:#16452b; font-size:14px; }
   .intro b { display:block; margin-bottom:2px; }
+  .notice { margin:0 0 12px; padding:11px 13px; background:var(--soft); border-left:4px solid var(--accent); border-radius:4px; font-size:13px; line-height:1.5; color:#222; }
+  .notice p { margin:0 0 6px; }
+  .notice p:last-child { margin:0; }
+  .esig { font-family:Arial, Helvetica, sans-serif; font-size:11.5px; line-height:1.3; color:var(--accent); margin:-6px 0 4px; }
+
+  /* ---------- Signature registration ---------- */
+  .reg-h { font-size:19px; margin:4px 0 2px; text-align:center; }
+  .reg-sub { margin:0 0 14px; text-align:center; font-size:13px; color:var(--muted); }
+  .reg-card { margin:0 auto 12px; max-width:420px; padding:10px 12px; border:1px solid #d6d6d2; border-radius:8px; text-align:center; }
+  .reg-name { font-weight:bold; font-size:17px; }
+  .reg-pos { font-size:14px; }
+  .reg-role { margin-top:4px; font-size:12.5px; color:var(--accent); font-weight:bold; }
+  .reg-howto { max-width:420px; margin:0 auto 8px; font-size:13.5px; color:#333; }
 
   /* ---------- The slip, drawn like the paper form ---------- */
   .slip { border:3px double var(--line); font-family:Calibri, Carlito, "Segoe UI", Arial, sans-serif; font-size:15px; line-height:1.3; }
@@ -177,6 +190,7 @@
   <form id="ackForm" novalidate autocomplete="off" hidden>
     <div class="trap" aria-hidden="true"><label>Leave this empty <input type="text" id="website" name="hp_field_x" tabindex="-1" autocomplete="off"></label></div>
 
+    <div class="notice" id="notice" role="note" hidden></div>
     <div class="intro"><b>Please check the items below.</b>If you received everything, sign under "Received by" and tap
       <i>Acknowledge receipt</i>. If something is missing or wrong, do not sign; contact the issuer.</div>
 
@@ -201,6 +215,7 @@
       <div class="sec sign">
         <div class="box">
           <div class="lbl">Issued by:</div>
+          <div class="esig" id="issuedEsig" hidden></div>
           <div class="nm" id="issuedName"></div>
           <div id="issuedPosition"></div>
           <div class="dt" id="issuedDate"></div>
@@ -209,6 +224,7 @@
         <div class="mid" aria-hidden="true"></div>
         <div class="box">
           <div class="lbl">Noted by:</div>
+          <div class="esig" id="notedEsig" hidden></div>
           <div class="nm" id="notedName"></div>
           <div id="notedPosition"></div>
           <div class="dt" id="notedDate"></div>
@@ -230,7 +246,7 @@
                 <canvas id="pad" aria-label="Signature pad. Draw your signature here."></canvas>
               </div>
               <div class="pad-actions">
-                <span>By signing, you confirm you received the items above.</span>
+                <span id="padNote">By signing, you confirm you received the items above.</span>
                 <button type="button" class="btn-light" id="clearSig">Clear</button>
               </div>
             </div>
@@ -289,7 +305,7 @@
     <div class="consent" data-field="consent">
       <p id="privacy"></p>
       <label><input type="checkbox" id="consent">
-        <span>I have read the privacy notice and I agree to the collection and processing of my information, signature and photos for these purposes.
+        <span><span id="consentText">I have read the privacy notice and I agree to the collection and processing of my information, signature and photos for these purposes.</span>
           <span style="color:var(--danger)">*</span></span>
       </label>
       <div class="err">Please tick the box to continue.</div>
@@ -309,6 +325,43 @@
     <div class="ref-big" id="doneRef"></div>
     <p id="doneEmail"></p>
     <p class="hint">You may take a screenshot of this screen for your reference.</p>
+  </section>
+
+  <!-- Signature registration, for the Issued by and Noted by people (opened from the link BES emails them) -->
+  <form id="regForm" novalidate autocomplete="off" hidden>
+    <div class="trap" aria-hidden="true"><label>Leave this empty <input type="text" id="website2" name="hp_field_y" tabindex="-1" autocomplete="off"></label></div>
+    <div class="notice" id="regNotice" role="note"></div>
+    <h1 class="reg-h">Register your signature</h1>
+    <p class="reg-sub">PCC Biosafety and Environment Section · Requisition and Issue Slip</p>
+    <div class="reg-card">
+      <div class="reg-name" id="regName"></div>
+      <div class="reg-pos" id="regPos"></div>
+      <div class="reg-role" id="regRole"></div>
+    </div>
+    <p class="reg-howto" id="regHow"></p>
+    <div class="sig-area" id="regSigSlot"></div>
+    <div class="consent" data-field="regConsent">
+      <p id="regPrivacy"></p>
+      <label><input type="checkbox" id="regConsent">
+        <span><span id="regConsentText"></span> <span style="color:var(--danger)">*</span></span>
+      </label>
+      <div class="err">Please tick the box to continue.</div>
+    </div>
+    <div class="consent" data-field="regAuthority" id="regAuthBox" hidden>
+      <label><input type="checkbox" id="regAuthority">
+        <span><b>Standing Noted by authority.</b> <span id="regAuthText"></span> <span style="color:var(--danger)">*</span></span>
+      </label>
+      <div class="err">Please tick the box to give the Noted by authority.</div>
+    </div>
+    <p class="form-error" id="regError" role="alert" hidden></p>
+    <button type="submit" class="btn-primary" id="regBtn">Register my signature</button>
+    <p class="problem" id="regExpires"></p>
+  </form>
+  <section class="msg" id="regDone" hidden>
+    <div class="icon ok">✓</div>
+    <h2>Signature registered</h2>
+    <p id="regDoneText"></p>
+    <p class="hint">You may close this page. A confirmation email is on its way.</p>
   </section>
 </main>
 
@@ -333,7 +386,7 @@ var API = 'https://script.google.com/macros/s/AKfycbylQ6iRAkpPnToDMHFTeB8-5liVes
   // The slip number and key come after "#" in the link, so they are never sent to GitHub. Older "?" links still work.
   var src = window.location.hash.length > 1 ? window.location.hash.slice(1) : window.location.search.slice(1);
   var q = new URLSearchParams(src);
-  var RIS = q.get('ris') || '', KEY = q.get('k') || '';
+  var RIS = q.get('ris') || '', KEY = q.get('k') || '', REG = q.get('reg') || '';
   API = String(API).trim().replace(/^https:\/\/script\.google\.com\/a\/(?:macros\/[^\/]+|~\/macros)\/s\//, 'https://script.google.com/macros/s/');
   var apiOk = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API);
 
@@ -350,17 +403,19 @@ var API = 'https://script.google.com/macros/s/AKfycbylQ6iRAkpPnToDMHFTeB8-5liVes
       });
     }, function () { var err = new Error('network'); err.kind = 'network'; throw err; });
   }
+  function post(action, data, again) {
+    return call('POST', API, { action: action, data: data }).then(function (res) {
+      if (res && res.ok) return res.value;
+      throw new Error((res && res.message) || 'Something went wrong. Please try again.');
+    }, function (err) {
+      throw new Error(err.kind === 'network'
+        ? 'The connection was interrupted. Check your internet connection, then tap ' + again + ' again.'
+        : 'The system is unavailable right now. Please try again in a few minutes.');
+    });
+  }
   window.RIS_API = {
-    ack: function (data) {
-      return call('POST', API, { action: 'ack', data: data }).then(function (res) {
-        if (res && res.ok) return res.value;
-        throw new Error((res && res.message) || 'Something went wrong. Please try again.');
-      }, function (err) {
-        throw new Error(err.kind === 'network'
-          ? 'The connection was interrupted. Check your internet connection, then tap Acknowledge receipt again. If your acknowledgment already went through, the page will say so.'
-          : 'The system is unavailable right now. Please try again in a few minutes.');
-      });
-    }
+    ack: function (data) { return post('ack', data, 'Acknowledge receipt'); },
+    reg: function (data) { return post('reg', data, 'Register my signature'); }
   };
 
   function problem(title, text, retry) {
@@ -372,20 +427,21 @@ var API = 'https://script.google.com/macros/s/AKfycbylQ6iRAkpPnToDMHFTeB8-5liVes
   function load() {
     $('loadView').hidden = false;
     $('loadDot').hidden = false;
-    $('loadTitle').textContent = 'Loading the slip…';
+    $('loadTitle').textContent = REG ? 'Loading…' : 'Loading the slip…';
     $('loadText').textContent = '';
     $('loadRetry').hidden = true;
-    if (!apiOk) { problem('Not ready yet', 'This page is not connected to the RIS system yet. Please inform the issuer.', false); return; }
-    var url = API + '?action=view&ris=' + encodeURIComponent(RIS) + '&k=' + encodeURIComponent(KEY);
+    if (!apiOk) { problem('Not ready yet', 'This page is not connected to the RIS system yet. Please inform ' + (REG ? 'BES.' : 'the issuer.'), false); return; }
+    var url = REG ? API + '?action=regview&id=' + encodeURIComponent(REG) + '&k=' + encodeURIComponent(KEY)
+      : API + '?action=view&ris=' + encodeURIComponent(RIS) + '&k=' + encodeURIComponent(KEY);
     call('GET', url).then(function (view) {
       if (!view || !view.state || view.state === 'error') {
-        problem('The slip could not be loaded', (view && view.message) || 'Please try again in a minute.', true);
+        problem(REG ? 'The page could not be loaded' : 'The slip could not be loaded', (view && view.message) || 'Please try again in a minute.', true);
         return;
       }
       $('loadView').hidden = true;
-      startPage(view, RIS_API);
+      if (REG) startReg(view, RIS_API); else startPage(view, RIS_API);
     }, function (err) {
-      if (err.kind === 'network') problem('The slip could not be loaded', 'Check your internet connection, then try again.', true);
+      if (err.kind === 'network') problem(REG ? 'The page could not be loaded' : 'The slip could not be loaded', 'Check your internet connection, then try again.', true);
       else problem('The system is unavailable', 'The RIS system did not answer. Please try again in a few minutes.', true);
     });
   }
@@ -394,87 +450,8 @@ var API = 'https://script.google.com/macros/s/AKfycbylQ6iRAkpPnToDMHFTeB8-5liVes
 })();
 </script>
 <script>
-// The receiver page itself, started once the slip has loaded.
-function startPage(DATA, API) {
-  var $ = function (id) { return document.getElementById(id); };
-  var esc = function (s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; });
-  };
-
-  // ---------- Which screen ----------
-  var MSG = {
-    invalid: ['bad', '!', 'This link is not valid', 'Please open the exact link you received from the issuer. If you copied it, make sure the whole link was copied.'],
-    notset: ['warn', '!', 'Not ready yet', 'This page is not set up yet. Please inform the issuer.'],
-    cancelled: ['bad', '×', 'This slip was cancelled', 'The issuer cancelled this slip, so it can no longer be signed. Please contact the issuer.'],
-    expired: ['warn', '!', 'This link has expired', 'It was not signed in time, so it no longer accepts a signature. Please contact BES for a new slip.'],
-    changed: ['bad', '!', 'This slip cannot be signed', 'It was changed after it was issued. Please contact the issuer for a new link.'],
-    saving: ['warn', '…', 'This slip is being saved', 'Someone is acknowledging this slip right now. Please wait a minute, then open the link again.'],
-    done: ['ok', '✓', 'Already acknowledged', 'This slip has already been acknowledged. There is nothing more to do.']
-  };
-  function showMsg(state, extra) {
-    var m = MSG[state] || MSG.invalid;
-    $('ackForm').hidden = true;
-    $('doneView').hidden = true;
-    $('msgView').hidden = false;
-    $('msgIcon').className = 'icon ' + m[0];
-    $('msgIcon').textContent = m[1];
-    $('msgTitle').textContent = m[2];
-    $('msgText').textContent = m[3];
-    $('msgHint').textContent = extra || (DATA.ris ? 'Reference No.: ' + DATA.ris : '');
-    window.scrollTo(0, 0);
-  }
-  if (DATA.state !== 'open') {
-    var extra = '';
-    if (DATA.state === 'done' && DATA.doneDate) extra = 'Reference No.: ' + DATA.ris + (DATA.onPaper ? ' (signed on paper)' : ' (acknowledged on ' + DATA.doneDate + ')');
-    if (DATA.state === 'expired') extra = 'Reference No.: ' + DATA.ris + (DATA.expiredOn ? ' (expired on ' + DATA.expiredOn + ')' : '');
-    showMsg(DATA.state, extra);
-    return;
-  }
-
-  // ---------- Fill in the slip ----------
-  var SL = DATA.slip;
-  $('ackForm').hidden = false;
-  $('website').value = '';
-  $('division').textContent = SL.division;
-  $('office').textContent = SL.office;
-  $('purpose').textContent = SL.purpose;
-  var rows = SL.items.map(function (it) {
-    return '<tr><td class="c">' + esc(it.no) + '</td><td class="c">' + esc(it.unit) + '</td><td class="d">' + esc(it.description) + '</td><td class="c">' + esc(it.qty) + '</td></tr>';
-  });
-  if (SL.items.length < DATA.gridRows) rows.push('<tr class="nothing"><td colspan="4">**** Nothing follows ****</td></tr>');
-  for (var b = SL.items.length + 1; b < DATA.gridRows; b++) rows.push('<tr class="blank"><td></td><td></td><td></td><td></td></tr>');
-  $('rows').innerHTML = rows.join('');
-  ['issuedName', 'issuedPosition', 'issuedDate', 'notedName', 'notedPosition', 'notedDate'].forEach(function (k) { $(k).textContent = SL[k] || ''; });
-  $('ref').textContent = 'Reference No.: ' + SL.ris;
-  $('expires').textContent = DATA.expires ? 'This link works until ' + DATA.expires + '.' : '';
-  $('today').textContent = DATA.today;
-  $('privacy').textContent = DATA.privacyNotice;
-  $('rName').maxLength = DATA.limits.NAME;
-  $('rPos').maxLength = DATA.limits.POSITION;
-  $('rEmail').maxLength = DATA.limits.EMAIL;
-  $('rEmail').value = DATA.prefillEmail || '';
-
-  // Width of "Name / Position" on the slip (Calibri, name in bold), as the server measures it.
-  function widthPt(str, pt, bold) {
-    var t = bold ? DATA.fit.bold : DATA.fit.regular, w = 0;
-    for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); w += c >= 32 && c <= 126 ? t[c - 32] : (c === 160 ? 226 : 520); }
-    return w / 1000 * pt;
-  }
-  function lineWidthPt(name, position, pt) { return widthPt(name, pt, true) + (position ? widthPt(' / ' + position, pt, false) : 0); }
-  function tidy(s) { return String(s || '').replace(/[­᠎​-‏‪-‮⁠-⁤⁦-⁩﻿]/g, '').replace(/\s+/g, ' ').trim(); }
-
-  // ---------- Errors ----------
-  function setErr(field, on) { var el = document.querySelector('[data-field="' + field + '"]'); if (el) el.classList.toggle('has-error', on); }
-  function showFormError(msg) { $('formError').textContent = msg; $('formError').hidden = !msg; }
-  function clearFieldError(el) {
-    var f = el.closest && el.closest('[data-field]');
-    if (f) f.classList.remove('has-error');
-    if (!document.querySelector('.has-error')) showFormError('');
-  }
-  document.addEventListener('change', function (e) { clearFieldError(e.target); });
-  document.addEventListener('input', function (e) { clearFieldError(e.target); if (e.target.id === 'rName') clearFieldError($('rPos')); });
-
-  var SIG = { upload: DATA.upload, word: 'slip', uploadNote: 'By uploading, you confirm it is your own signature.' };
+// The signature pad (draw, or upload a PNG), used by the receiver page and by the signature registration page.
+function makeSignaturePad(SIG, $, esc, setErr, clearFieldError, showFormError) {
   // ---------- Signature pad ----------
   // (Shared by the survey form and the RIS receiver page. Uses $, esc, setErr, clearFieldError, showFormError and SIG.)
   var pad = $('pad'), ctx = pad.getContext('2d');
@@ -807,6 +784,209 @@ function startPage(DATA, API) {
     },
     reset: function () { strokes = []; redraw(); resetUpload(); setMode('draw'); }
   };
+
+  return { signature: signature, mb: mb, extOf: extOf, readHead: readHead, loadImage: loadImage };
+}
+
+// The "official government document" box: its title in bold, then its paragraphs.
+function showNotice(el, N, esc) {
+  if (!el || !N || !N.paragraphs || !N.paragraphs.length) return;
+  el.innerHTML = N.paragraphs.map(function (t, i) { return '<p>' + (i === 0 && N.title ? '<b>' + esc(N.title) + '</b> ' : '') + esc(t) + '</p>'; }).join('');
+  el.hidden = false;
+}
+
+// The signature registration page: one person registers the signature that BES places in their Issued by or Noted by box.
+function startReg(DATA, API) {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; });
+  };
+  var MSG = {
+    invalid: ['bad', '!', 'This link is not valid', 'Please open the exact link BES emailed you. If you copied it, make sure the whole link was copied. Each link works only once.'],
+    notset: ['warn', '!', 'Not ready yet', 'This page is not set up yet. Please inform BES.'],
+    expired: ['warn', '!', 'This link has expired', 'Ask BES to send you a new signature link.'],
+    changed: ['bad', '!', 'This link can no longer be used', 'Your entry was changed after this link was sent. Ask BES to send you a new link.'],
+    inactive: ['bad', '!', 'This link can no longer be used', 'Your entry is not active. Please contact BES.']
+  };
+  function showMsg(state) {
+    var m = MSG[state] || MSG.invalid;
+    $('regForm').hidden = true;
+    $('regDone').hidden = true;
+    $('msgView').hidden = false;
+    $('msgIcon').className = 'icon ' + m[0];
+    $('msgIcon').textContent = m[1];
+    $('msgTitle').textContent = m[2];
+    $('msgText').textContent = m[3];
+    $('msgHint').textContent = '';
+    window.scrollTo(0, 0);
+  }
+  if (DATA.state !== 'open') { showMsg(DATA.state); return; }
+
+  var T = DATA.texts || {}, P = DATA.person || {};
+  $('regForm').hidden = false;
+  $('website2').value = '';
+  showNotice($('regNotice'), T.notice, esc);
+  $('regName').textContent = P.name || '';
+  $('regPos').textContent = P.position || '';
+  $('regRole').textContent = P.role || '';
+  $('regHow').textContent = 'Draw your usual signature in the box with your finger (or a mouse), or upload a PNG picture of it. ' +
+    'It is placed on the slips as you make it here' + (P.replacing ? ', and replaces the signature you registered before (that one is kept for the slips it already signed).' : '.');
+  $('regPrivacy').textContent = T.privacy || '';
+  $('regConsentText').textContent = P.issued ? T.issued : 'I certify that this is my own signature, drawn or uploaded by me.';
+  $('regAuthBox').hidden = !P.noted;
+  $('regAuthText').textContent = T.noted || '';
+  $('regExpires').textContent = DATA.expires ? 'This link works once, until ' + DATA.expires + '.' : '';
+
+  function setErr(field, on) { var el = document.querySelector('[data-field="' + field + '"]'); if (el) el.classList.toggle('has-error', on); }
+  function showFormError(msg) { $('regError').textContent = msg; $('regError').hidden = !msg; }
+  function clearFieldError(el) {
+    var f = el.closest && el.closest('[data-field]');
+    if (f) f.classList.remove('has-error');
+    if (!document.querySelector('.has-error')) showFormError('');
+  }
+  document.addEventListener('change', function (e) { clearFieldError(e.target); });
+
+  // The same signature area the receivers use, moved into this form.
+  $('regSigSlot').appendChild(document.querySelector('[data-field="signature"]'));
+  $('padNote').textContent = 'Sign as you sign official documents.';
+  var signature = makeSignaturePad({ upload: DATA.upload, word: 'slips', uploadNote: 'By uploading, you confirm it is your own signature.' },
+    $, esc, setErr, clearFieldError, showFormError).signature;
+
+  var busy = false;
+  $('regForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (busy) return;
+    showFormError('');
+    var errors = [];
+    var sp = signature.problem();
+    $('sigErr').textContent = sp || 'Please sign inside the box.';
+    setErr('signature', !!sp); if (sp) errors.push('signature');
+    var c = $('regConsent').checked, a = $('regAuthority').checked;
+    setErr('regConsent', !c); if (!c) errors.push('regConsent');
+    if (P.noted) { setErr('regAuthority', !a); if (!a) errors.push('regAuthority'); }
+    if (errors.length) {
+      var first = document.querySelector('[data-field="' + errors[0] + '"]');
+      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showFormError('Please complete the items marked in red.');
+      return;
+    }
+    busy = true;
+    $('regBtn').disabled = true;
+    $('busyTitle').textContent = 'Registering your signature…';
+    $('busySub').textContent = 'Please don\'t close this page.';
+    $('busy').hidden = false;
+    API.reg({ id: DATA.id, k: DATA.k, website: $('website2').value, consent: c, authority: P.noted ? a : false,
+      signatureMethod: signature.method(), signature: signature.value() }).then(function (out) {
+      $('busy').hidden = true;
+      $('regForm').hidden = true;
+      $('regDone').hidden = false;
+      $('regDoneText').textContent = 'Thank you, ' + (out && out.name || P.name) + '. Your signature is now on file for the Requisition and Issue Slip' +
+        (out && out.noted ? ', with your standing Noted by authority. You will get a weekly list of the slips signed in your name.' : '.');
+      window.scrollTo(0, 0);
+    }, function (err) {
+      busy = false;
+      $('busy').hidden = true;
+      $('regBtn').disabled = false;
+      var msg = String(err && err.message || 'Something went wrong. Please try again.');
+      if (msg.indexOf('[EXPIRED]') !== -1) { showMsg('expired'); return; }
+      if (msg.indexOf('[CHANGED]') !== -1) { showMsg('changed'); return; }
+      if (/not valid/.test(msg)) { showMsg('invalid'); return; }
+      showFormError(msg.replace(/^\[[A-Z_]+\]\s*/, ''));
+    });
+  });
+}
+
+// The receiver page itself, started once the slip has loaded.
+function startPage(DATA, API) {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; });
+  };
+
+  // ---------- Which screen ----------
+  var MSG = {
+    invalid: ['bad', '!', 'This link is not valid', 'Please open the exact link you received from the issuer. If you copied it, make sure the whole link was copied.'],
+    notset: ['warn', '!', 'Not ready yet', 'This page is not set up yet. Please inform the issuer.'],
+    cancelled: ['bad', '×', 'This slip was cancelled', 'The issuer cancelled this slip, so it can no longer be signed. Please contact the issuer.'],
+    expired: ['warn', '!', 'This link has expired', 'It was not signed in time, so it no longer accepts a signature. Please contact BES for a new slip.'],
+    changed: ['bad', '!', 'This slip cannot be signed', 'It was changed after it was issued. Please contact the issuer for a new link.'],
+    saving: ['warn', '…', 'This slip is being saved', 'Someone is acknowledging this slip right now. Please wait a minute, then open the link again.'],
+    done: ['ok', '✓', 'Already acknowledged', 'This slip has already been acknowledged. There is nothing more to do.']
+  };
+  function showMsg(state, extra) {
+    var m = MSG[state] || MSG.invalid;
+    $('ackForm').hidden = true;
+    $('doneView').hidden = true;
+    $('msgView').hidden = false;
+    $('msgIcon').className = 'icon ' + m[0];
+    $('msgIcon').textContent = m[1];
+    $('msgTitle').textContent = m[2];
+    $('msgText').textContent = m[3];
+    $('msgHint').textContent = extra || (DATA.ris ? 'Reference No.: ' + DATA.ris : '');
+    window.scrollTo(0, 0);
+  }
+  if (DATA.state !== 'open') {
+    var extra = '';
+    if (DATA.state === 'done' && DATA.doneDate) extra = 'Reference No.: ' + DATA.ris + (DATA.onPaper ? ' (signed on paper)' : ' (acknowledged on ' + DATA.doneDate + ')');
+    if (DATA.state === 'expired') extra = 'Reference No.: ' + DATA.ris + (DATA.expiredOn ? ' (expired on ' + DATA.expiredOn + ')' : '');
+    showMsg(DATA.state, extra);
+    return;
+  }
+
+  // ---------- Fill in the slip ----------
+  var SL = DATA.slip;
+  $('ackForm').hidden = false;
+  $('website').value = '';
+  $('division').textContent = SL.division;
+  $('office').textContent = SL.office;
+  $('purpose').textContent = SL.purpose;
+  var rows = SL.items.map(function (it) {
+    return '<tr><td class="c">' + esc(it.no) + '</td><td class="c">' + esc(it.unit) + '</td><td class="d">' + esc(it.description) + '</td><td class="c">' + esc(it.qty) + '</td></tr>';
+  });
+  if (SL.items.length < DATA.gridRows) rows.push('<tr class="nothing"><td colspan="4">**** Nothing follows ****</td></tr>');
+  for (var b = SL.items.length + 1; b < DATA.gridRows; b++) rows.push('<tr class="blank"><td></td><td></td><td></td><td></td></tr>');
+  $('rows').innerHTML = rows.join('');
+  ['issuedName', 'issuedPosition', 'issuedDate', 'notedName', 'notedPosition', 'notedDate'].forEach(function (k) { $(k).textContent = SL[k] || ''; });
+  // Signed at issue: the page says so, without showing the signature images.
+  [['issued', SL.issuedEsig, SL.issuedName, SL.issuedDate], ['noted', SL.notedEsig, SL.notedName, SL.notedDate]].forEach(function (x) {
+    if (!x[1]) return;
+    $(x[0] + 'Esig').textContent = '✓ Signed electronically by ' + x[2] + (x[3] ? ', ' + x[3] : '');
+    $(x[0] + 'Esig').hidden = false;
+  });
+  showNotice($('notice'), DATA.notice, esc);
+  if (DATA.consentText) $('consentText').textContent = DATA.consentText;
+  $('ref').textContent = 'Reference No.: ' + SL.ris;
+  $('expires').textContent = DATA.expires ? 'This link works until ' + DATA.expires + '.' : '';
+  $('today').textContent = DATA.today;
+  $('privacy').textContent = DATA.privacyNotice;
+  $('rName').maxLength = DATA.limits.NAME;
+  $('rPos').maxLength = DATA.limits.POSITION;
+  $('rEmail').maxLength = DATA.limits.EMAIL;
+  $('rEmail').value = DATA.prefillEmail || '';
+
+  // Width of "Name / Position" on the slip (Calibri, name in bold), as the server measures it.
+  function widthPt(str, pt, bold) {
+    var t = bold ? DATA.fit.bold : DATA.fit.regular, w = 0;
+    for (var i = 0; i < str.length; i++) { var c = str.charCodeAt(i); w += c >= 32 && c <= 126 ? t[c - 32] : (c === 160 ? 226 : 520); }
+    return w / 1000 * pt;
+  }
+  function lineWidthPt(name, position, pt) { return widthPt(name, pt, true) + (position ? widthPt(' / ' + position, pt, false) : 0); }
+  function tidy(s) { return String(s || '').replace(/[­᠎​-‏‪-‮⁠-⁤⁦-⁩﻿]/g, '').replace(/\s+/g, ' ').trim(); }
+
+  // ---------- Errors ----------
+  function setErr(field, on) { var el = document.querySelector('[data-field="' + field + '"]'); if (el) el.classList.toggle('has-error', on); }
+  function showFormError(msg) { $('formError').textContent = msg; $('formError').hidden = !msg; }
+  function clearFieldError(el) {
+    var f = el.closest && el.closest('[data-field]');
+    if (f) f.classList.remove('has-error');
+    if (!document.querySelector('.has-error')) showFormError('');
+  }
+  document.addEventListener('change', function (e) { clearFieldError(e.target); });
+  document.addEventListener('input', function (e) { clearFieldError(e.target); if (e.target.id === 'rName') clearFieldError($('rPos')); });
+
+  var SIG = { upload: DATA.upload, word: 'slip', uploadNote: 'By uploading, you confirm it is your own signature.' };
+  var SP = makeSignaturePad(SIG, $, esc, setErr, clearFieldError, showFormError);
+  var signature = SP.signature, mb = SP.mb, extOf = SP.extOf, readHead = SP.readHead, loadImage = SP.loadImage;
 
 
   // ---------- Photos of the received items ----------
